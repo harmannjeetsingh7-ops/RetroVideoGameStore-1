@@ -1,4 +1,6 @@
-﻿<!DOCTYPE html>
+﻿@using Microsoft.AspNetCore.Http
+
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -19,14 +21,55 @@
                     <span class="navbar-toggler-icon"></span>
                 </button>
                 <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+
+                    
+                    
                     <ul class="navbar-nav flex-grow-1">
-                        <!-- <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Home" asp-action="Index">Home</a>
-                        </li> -->
+
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Categories" asp-action="Index">Shop Now</a>
+                            <a class="nav-link text-dark text-nowrap"
+                               asp-area=""
+                               asp-controller="Home"
+                               asp-action="Index">Home</a>
                         </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark text-nowrap"
+                               asp-area=""
+                               asp-controller="Shop"
+                               asp-action="Index">Shop Now</a>
+                        </li>
+
+                        <li class="nav-item">
+                            <a class="nav-link text-dark text-nowrap"
+                               asp-area=""
+                               asp-controller="Shop"
+                               asp-action="Cart">
+                                Cart (@(Context.Session.GetInt32("ItemCount") ?? 0))
+                            </a>
+                        </li>
+
+                        @if (User.IsInRole("Administrator"))
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link text-dark text-nowrap"
+                                   asp-area=""
+                                   asp-controller="Categories"
+                                   asp-action="Index">Categories</a>
+                            </li>
+
+                            <li class="nav-item">
+                                <a class="nav-link text-dark text-nowrap"
+                                   asp-area=""
+                                   asp-controller="Products"
+                                   asp-action="Index">Products</a>
+                            </li>
+                        }
+
                     </ul>
+
+
+
                     <partial name="_LoginPartial" />
                 </div>
             </div>

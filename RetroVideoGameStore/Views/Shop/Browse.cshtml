@@ -1,0 +1,68 @@
+﻿@model IEnumerable<RetroVideoGameStore.Models.Product>
+
+@{
+    ViewData["Title"] = "Browse Games";
+}
+
+<h1>@ViewBag.CategoryName Games</h1>
+
+<p>
+    <a asp-action="Index">Back to Categories</a>
+</p>
+
+@if (!Model.Any())
+{
+    <p>No games are available in this category.</p>
+}
+else
+{
+    <div class="row">
+        @foreach (var product in Model)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card p-3 h-100">
+
+                    <h4>@product.Name</h4>
+
+                    @if (!string.IsNullOrEmpty(product.Photo))
+                    {
+                        <img src="~/img/product-uploads/@product.Photo"
+                             alt="@product.Name"
+                             class="img-thumbnail mb-3" />
+                    }
+
+                    <p>@product.Description</p>
+
+                    <h5>@product.Price.ToString("C")</h5>
+
+                    <form asp-area=""
+                          asp-controller="Shop"
+                          asp-action="AddToCart"
+                          method="post">
+
+                        <input type="hidden"
+                               name="ProductId"
+                               value="@product.Id" />
+
+                        <label>Quantity</label>
+
+                        <input type="number"
+                               name="Quantity"
+                               class="form-control"
+                               value="1"
+                               min="1"
+                               max="99"
+                               required />
+
+                        <button type="submit"
+                                class="btn btn-primary mt-3">
+                            Add to Cart
+                        </button>
+
+                    </form>
+
+                </div>
+            </div>
+        }
+    </div>
+}

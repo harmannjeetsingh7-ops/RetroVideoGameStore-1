@@ -1,0 +1,86 @@
+﻿@model IEnumerable<RetroVideoGameStore.Models.Cart>
+
+@{
+    ViewData["Title"] = "Shopping Cart";
+    double total = Model.Sum(c => c.Price * c.Quantity);
+}
+
+<h1>Your Shopping Cart</h1>
+
+@if (!Model.Any())
+{
+    <p>Your shopping cart is empty.</p>
+
+    <a asp-action="Index" class="btn btn-primary">
+        Start Shopping
+    </a>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Product</th>
+                <th>Image</th>
+                <th>Quantity</th>
+                <th>Price</th>
+                <th>Subtotal</th>
+                <th></th>
+            </tr>
+        </thead>
+
+        <tbody>
+            @foreach (var item in Model)
+            {
+                <tr>
+                    <td>@item.Product.Name</td>
+
+                    <td>
+                        @if (!string.IsNullOrEmpty(item.Product.Photo))
+                        {
+                            <img src="~/img/product-uploads/@item.Product.Photo"
+                                 alt="@item.Product.Name"
+                                 width="100"
+                                 class="img-thumbnail" />
+                        }
+                    </td>
+
+                    <td>@item.Quantity</td>
+
+                    <td>@item.Price.ToString("C")</td>
+
+                    <td>
+                        @((item.Price * item.Quantity).ToString("C"))
+                    </td>
+
+                    <td>
+                        <form asp-controller="Shop"
+                              asp-action="RemoveFromCart"
+                              asp-route-id="@item.Id"
+                              method="post">
+
+                            <button type="submit"
+                                    class="btn btn-danger"
+                                    onclick="return confirm('Remove this item?')">
+                                Remove
+                            </button>
+
+                        </form>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h4>Total: @total.ToString("C")</h4>
+
+    <a asp-action="Index" class="btn btn-primary">
+        Keep Shopping
+    </a>
+
+    <a asp-controller="Shop"
+       asp-action="Checkout"
+       class="btn btn-success">
+        Checkout
+    </a>
+}

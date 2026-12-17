@@ -1,0 +1,38 @@
+﻿@model RetroVideoGameStore.Models.Order
+
+@{
+    ViewData["Title"] = "Payment Successful";
+}
+
+<div class="text-center mt-5">
+
+    <h1 class="text-success">
+        Payment Successful!
+    </h1>
+
+    <p>Thank you for shopping at Retro Video Game Store.</p>
+
+    <hr />
+
+    <h4>Order Number: @Model.OrderId</h4>
+
+    <p>
+        Order Date: @Model.OrderDate.ToShortDateString()
+    </p>
+
+    <h4>Total Paid: @Model.OrderTotal.ToString("C")</h4>
+
+    <p>Your test payment has been confirmed.</p>
+
+    <div class="alert alert-success">
+        Your order has been placed successfully.
+        No real money was charged.
+    </div>
+
+    <a asp-controller="Shop"
+       asp-action="Index"
+       class="btn btn-primary">
+        Continue Shopping
+    </a>
+
+</div>

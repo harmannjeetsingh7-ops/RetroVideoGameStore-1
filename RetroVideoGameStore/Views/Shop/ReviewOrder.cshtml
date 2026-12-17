@@ -1,0 +1,58 @@
+﻿@model RetroVideoGameStore.Models.Order
+
+@{
+    ViewData["Title"] = "Review Order";
+}
+
+<h1>Review Order</h1>
+
+<hr />
+
+<h3>Shipping Information</h3>
+
+<p>@Model.FirstName @Model.LastName</p>
+
+<p>@Model.Address</p>
+
+<p>@Model.City, @Model.Province @Model.PostalCode</p>
+
+<p>@Model.Phone</p>
+
+<p>@Model.CustomerId</p>
+
+<hr />
+
+<h3>Order Summary</h3>
+
+<p>
+    <strong>Total Items:</strong>
+    @(Model.OrderDetails?.Sum(item => item.Quantity) ?? 0)
+</p>
+
+<p>
+    <strong>Order Total:</strong>
+    @Model.OrderTotal.ToString("C")
+</p>
+
+<div class="alert alert-info">
+    Payments are processed using Stripe in test mode.
+    No real money will be charged.
+</div>
+
+<form asp-controller="Payment"
+      asp-action="Start"
+      method="post">
+
+    <button type="submit" class="btn btn-success">
+        Pay Now
+    </button>
+
+    <a asp-action="Checkout" class="btn btn-secondary">
+        Back to Checkout
+    </a>
+
+    <a asp-action="Cart" class="btn btn-primary">
+        Back to Cart
+    </a>
+
+</form>

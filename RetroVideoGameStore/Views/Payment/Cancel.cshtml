@@ -1,0 +1,27 @@
+﻿@{
+    ViewData["Title"] = "Payment Cancelled";
+}
+
+<div class="text-center mt-5">
+
+    <h1 class="text-danger">
+        Payment Cancelled
+    </h1>
+
+    <p>Your checkout was cancelled.</p>
+
+    <p>You can return to your order and try again.</p>
+
+    <a asp-controller="Shop"
+       asp-action="ReviewOrder"
+       class="btn btn-primary">
+        Return to Order
+    </a>
+
+    <a asp-controller="Shop"
+       asp-action="Cart"
+       class="btn btn-secondary">
+        Back to Cart
+    </a>
+
+</div>

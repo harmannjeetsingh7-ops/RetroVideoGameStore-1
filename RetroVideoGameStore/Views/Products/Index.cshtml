@@ -1,65 +1,58 @@
 @model IEnumerable<RetroVideoGameStore.Models.Product>
 
 @{
-    ViewData["Title"] = "Index";
+    ViewData["Title"] = "Products";
 }
 
-<h1>Index</h1>
+<h1>Our Games</h1>
 
 <p>
-    <a asp-action="Create">Create New</a>
+    <a asp-action="Create" class="btn btn-primary">
+        Create New
+    </a>
 </p>
-<table class="table">
-    <thead>
-        <tr>
-            <th>
-                @Html.DisplayNameFor(model => model.Name)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Price)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.CategoryId)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Photo)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Description)
-            </th>
-            <th>
-                @Html.DisplayNameFor(model => model.Category)
-            </th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-@foreach (var item in Model) {
-        <tr>
-            <td>
-                @Html.DisplayFor(model => item.Name)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Price)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.CategoryId)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Photo)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Description)
-            </td>
-            <td>
-                @Html.DisplayFor(model => item.Category)
-            </td>
-            <td>
-                <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
-                <a asp-action="Delete" asp-route-id="@item.Id">Delete</a>
-            </td>
-        </tr>
+
+@if (Model.Any())
+{
+    <div class="row">
+        @foreach (var product in Model)
+        {
+            <div class="col-md-4 mb-3">
+                <div class="card p-3 h-100">
+
+                    <h4>@product.Name</h4>
+
+                    <p>@product.Description</p>
+
+                    <p>Category: @(product.Category?.Name)</p>
+
+                    @if (!string.IsNullOrEmpty(product.Photo))
+                    {
+                        <img src="~/img/product-uploads/@product.Photo"
+                             alt="@product.Name"
+                             class="img-thumbnail"
+                             width="160" />
+                    }
+
+                    <strong>@product.Price.ToString("C")</strong>
+
+                    <div class="mt-2">
+                        <a asp-action="Details"
+                           asp-route-id="@product.Id">Details</a> |
+
+                        <a asp-action="Edit"
+                           asp-route-id="@product.Id">Edit</a> |
+
+                        <a asp-action="Delete"
+                           asp-route-id="@product.Id">Delete</a>
+                    </div>
+
+                </div>
+            </div>
+        }
+    </div>
 }
-    </tbody>
-</table>
+else
+{
+    <p>No products available.</p>
+}
