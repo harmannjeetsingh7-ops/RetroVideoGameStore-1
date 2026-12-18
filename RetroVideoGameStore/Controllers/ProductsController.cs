@@ -1,12 +1,11 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
-using Microsoft.CodeAnalysis;
 using Microsoft.EntityFrameworkCore;
 using RetroVideoGameStore.Data;
 using RetroVideoGameStore.Models;
 
-[Authorize]
+[Authorize(Roles = "Administrator")]
 public class ProductsController : Controller
 {
     private readonly ApplicationDbContext _context;
@@ -16,13 +15,13 @@ public class ProductsController : Controller
         _context = context;
     }
 
-    // GET: PRODUCTS
+    // GET: Products
     public async Task<IActionResult> Index()
     {
         return View(await _context.Products.OrderBy(p => p.Name).ToListAsync());
     }
 
-    // GET: PRODUCTS/Details/5
+    // GET: Products/Details/5
     [AllowAnonymous]
     public async Task<IActionResult> Details(int? id)
     {
@@ -31,8 +30,7 @@ public class ProductsController : Controller
             return NotFound();
         }
 
-        var product = await _context.Products
-            .FirstOrDefaultAsync(m => m.Id == id);
+        var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == id);
         if (product == null)
         {
             return NotFound();
@@ -41,47 +39,40 @@ public class ProductsController : Controller
         return View(product);
     }
 
-    // GET: PRODUCTS/Create
+    // GET: Products/Create
     public IActionResult Create()
     {
         ViewData["CategoryId"] = new SelectList(_context.Categories.OrderBy(c => c.Name), "Id", "Name");
         return View();
     }
 
-    // POST: PRODUCTS/Create
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Products/Create
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create([Bind("Id,Name,Price,CategoryId,Description")] Product product, IFormFile Photo)
     {
         if (ModelState.IsValid)
         {
-            // Check for and process photo upload
             if (Photo.Length > 0)
             {
-                // Get temp location of uploaded file
-                var tempFile = Path.GetTempFileName();
-                // Create unique file name using the Globally Unique Id (GUID) class
                 var fileName = Guid.NewGuid() + "." + Photo.FileName;
-                // Set dynamic destination path and file name
-                var uploadPath = System.IO.Directory.GetCurrentDirectory() + "\\wwwroot\\img\\product-uploads\\" + fileName;
-                // Use a stream to create a new file
+                var uploadPath = Directory.GetCurrentDirectory() + "\\wwwroot\\img\\product-uploads\\" + fileName;
+
                 using var stream = new FileStream(uploadPath, FileMode.Create);
                 await Photo.CopyToAsync(stream);
-                // Add unique file name as the photo property of the new product object
                 product.Photo = fileName;
             }
+
             _context.Add(product);
             await _context.SaveChangesAsync();
             return RedirectToAction(nameof(Index));
         }
-        // Generate a category list for the dropdown
+
         ViewData["CategoryId"] = new SelectList(_context.Categories.OrderBy(c => c.Name), "Id", "Name");
         return View(product);
     }
 
-    // GET: PRODUCTS/Edit/5
+    // GET: Products/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -94,40 +85,44 @@ public class ProductsController : Controller
         {
             return NotFound();
         }
-        // We need the below line to populate the CategoryId dropdown
+
         ViewData["CategoryId"] = new SelectList(_context.Categories.OrderBy(c => c.Name), "Id", "Name");
         return View(product);
     }
 
-    // POST: PRODUCTS/Edit/5
-    // To protect from overposting attacks, enable the specific properties you want to bind to.
-    // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
+    // POST: Products/Edit/5
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Price,CategoryId,Description")] Product product, IFormFile Photo)
+    public async Task<IActionResult> Edit(int? id, [Bind("Id,Name,Price,CategoryId,Description")] Product product, IFormFile? Photo)
     {
         if (id != product.Id)
         {
             return NotFound();
         }
 
+        // Keep the current photo
+        var existingProduct = await _context.Products.AsNoTracking()
+            .FirstOrDefaultAsync(p => p.Id == id);
+
+        if (existingProduct == null)
+        {
+            return NotFound();
+        }
+
+        product.Photo = existingProduct.Photo;
+
         if (ModelState.IsValid)
         {
-            // Check for and process photo upload
-            if (Photo.Length > 0)
+            if (Photo != null && Photo.Length > 0)
             {
-                // Get temp location of uploaded file
-                var tempFile = Path.GetTempFileName();
-                // Create unique file name using the Globally Unique Id (GUID) class
                 var fileName = Guid.NewGuid() + "." + Photo.FileName;
-                // Set dynamic destination path and file name
-                var uploadPath = System.IO.Directory.GetCurrentDirectory() + "\\wwwroot\\img\\product-uploads\\" + fileName;
-                // Use a stream to create a new file
+                var uploadPath = Directory.GetCurrentDirectory() + "\\wwwroot\\img\\product-uploads\\" + fileName;
+
                 using var stream = new FileStream(uploadPath, FileMode.Create);
                 await Photo.CopyToAsync(stream);
-                // Add unique file name as the photo property of the new product object
                 product.Photo = fileName;
             }
+
             try
             {
                 _context.Update(product);
@@ -144,14 +139,15 @@ public class ProductsController : Controller
                     throw;
                 }
             }
+
             return RedirectToAction(nameof(Index));
         }
-        // We need the below line to populate the CategoryId dropdown
+
         ViewData["CategoryId"] = new SelectList(_context.Categories.OrderBy(c => c.Name), "Id", "Name");
         return View(product);
     }
 
-    // GET: PRODUCTS/Delete/5
+    // GET: Products/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -159,8 +155,7 @@ public class ProductsController : Controller
             return NotFound();
         }
 
-        var product = await _context.Products
-            .FirstOrDefaultAsync(m => m.Id == id);
+        var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == id);
         if (product == null)
         {
             return NotFound();
@@ -169,12 +164,13 @@ public class ProductsController : Controller
         return View(product);
     }
 
-    // POST: PRODUCTS/Delete/5
+    // POST: Products/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
     {
         var product = await _context.Products.FindAsync(id);
+
         if (product != null)
         {
             _context.Products.Remove(product);
@@ -189,4 +185,3 @@ public class ProductsController : Controller
         return _context.Products.Any(e => e.Id == id);
     }
 }
-

@@ -51,8 +51,6 @@ else
                         @String.Format("{0:c}", (item.Price * item.Quantity))
                     </td>
                     <td>
-                        <a asp-action="Edit" asp-route-id="@item.Id">Edit</a> |
-                        <a asp-action="Details" asp-route-id="@item.Id">Details</a> |
                         <a asp-action="RemoveFromCart" asp-route-id="@item.Id" onclick="return confirm('Are you sure you want to remove this from your cart?')">Remove</a>
                     </td>
                 </tr>
