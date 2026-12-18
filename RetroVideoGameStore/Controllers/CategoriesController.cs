@@ -4,9 +4,8 @@ using Microsoft.EntityFrameworkCore;
 using RetroVideoGameStore.Models;
 using RetroVideoGameStore.Data;
 using Microsoft.AspNetCore.Authorization;
-using RetroVideoGameStore.Services;
 
-[Authorize(Roles = StoreRoles.Administrator)]
+[Authorize(Roles = "Administrator")]
 public class CategoriesController : Controller
 {
     private readonly ApplicationDbContext _context;

@@ -1,239 +1,270 @@
-﻿
-using Microsoft.AspNetCore.Authorization;
+﻿using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using RetroVideoGameStore.Data;
 using RetroVideoGameStore.Models;
+using RetroVideoGameStore;
+
+using Stripe;
+using Stripe.Checkout;
+using System.Configuration;
 
 namespace RetroVideoGameStore.Controllers
 {
     public class ShopController : Controller
     {
+        // dB connection
         private readonly ApplicationDbContext _context;
 
-        public ShopController(ApplicationDbContext context)
+        // Configuration dependency needed to read Stripe Keys from appsettings.json or the secret key store
+        private IConfiguration _configuration;
+
+        // Connect to dB whenever this controller is used
+
+        // This controller uses Dependency Injection - it requires a db connection when it is created
+
+        // Connect to dB whenever this controller is used
+        public ShopController(ApplicationDbContext context, IConfiguration configuration)
         {
             _context = context;
+            _configuration = configuration;
         }
 
-        // Display categories
         public IActionResult Index()
         {
-            var categories = _context.Categories
-                .OrderBy(c => c.Name)
-                .ToList();
-
+            // Get list of categories
+            var categories = _context.Categories.OrderBy(c => c.Name).ToList();
             return View(categories);
         }
 
-        // Browse games
+        // Shop/Browse/3
         public IActionResult Browse(int id)
         {
-            var category = _context.Categories.Find(id);
+            // Get products in selected category
+            var products = _context.Products.Where(p => p.CategoryId == id).OrderBy(products => products.Name).ToList();
 
-            if (category == null)
-            {
-                return NotFound();
-            }
-
-            ViewBag.CategoryName = category.Name;
-
-            var products = _context.Products
-                .Where(p => p.CategoryId == id)
-                .OrderBy(p => p.Name)
-                .ToList();
-
+            // Load the browse page and pass it the list of products to display
             return View(products);
+
         }
 
-        // Add product to cart
+        // Shop/AddToCart
         [HttpPost]
-        [ValidateAntiForgeryToken]
         public IActionResult AddToCart(int ProductId, int Quantity)
         {
-            var product = _context.Products.Find(ProductId);
-
-            if (product == null || Quantity < 1 || Quantity > 99)
-            {
-                return BadRequest();
-            }
-
+            // Identify the customer (they are probably anonymous)
             var customerId = GetCustomerId();
-
-            var cartItem = _context.Carts.FirstOrDefault(
-                c => c.ProductId == ProductId &&
-                c.CustomerId == customerId);
-
+            // Check to see if product already exists in the cart
+            var cartItem = _context.Carts.SingleOrDefault(c => c.ProductId == ProductId && c.CustomerId == customerId);
             if (cartItem != null)
             {
-                if (cartItem.Quantity + Quantity > 99)
-                {
-                    return BadRequest("Maximum quantity is 99.");
-                }
-
+                // Product already exists in cart, so update quantity instead
                 cartItem.Quantity += Quantity;
+                _context.Update(cartItem);
+                _context.SaveChanges();
             }
             else
             {
+                // Get current product price
+                var price = _context.Products.Find(ProductId).Price;
+                // Create a new Cart object
                 var cart = new Cart
                 {
                     ProductId = ProductId,
-                    CustomerId = customerId,
                     Quantity = Quantity,
-                    Price = product.Price,
+                    Price = price,
+                    CustomerId = customerId,
                     DateCreated = DateTime.Now
                 };
-
+                // Use the Carts  DbSet in ApplicationContext.cs to save to the dB
                 _context.Carts.Add(cart);
+                _context.SaveChanges();
             }
-
-            _context.SaveChanges();
-
-            HttpContext.Session.Remove("Order");
-
-            return RedirectToAction(nameof(Cart));
+            // Redirect to show the current cart
+            return RedirectToAction("Cart");
         }
 
-        // Display shopping cart
-        [HttpGet]
+        // Shop/Cart
         public IActionResult Cart()
         {
-            var customerId = GetCustomerId();
-
-            var cartItems = _context.Carts
-                .Include(c => c.Product)
-                .Where(c => c.CustomerId == customerId)
-                .ToList();
-
-            HttpContext.Session.SetInt32(
-                "ItemCount",
-                cartItems.Sum(c => c.Quantity));
-
+            // Get CustomerId from the session variable
+            var customerId = HttpContext.Session.GetString("CustomerId");
+            // Get items in the customer's cart
+            //var cartItems = _context.Carts.Where(c => c.CustomerId == customerId).ToList();
+            var cartItems = _context.Carts.Include(c => c.Product).Where(c => c.CustomerId == customerId).ToList();
+            // Count the number of items in the cart and write a session variable to display in the navbar
+            var itemCount = (from c in _context.Carts
+                             where c.CustomerId == customerId
+                             select c.Quantity).Sum();
+            HttpContext.Session.SetInt32("ItemCount", itemCount);
+            // Load the cart page and display the customer's items
             return View(cartItems);
         }
 
-        // Remove product from cart
-        [HttpPost]
-        [ValidateAntiForgeryToken]
+        private string GetCustomerId()
+        {
+            // Is there already a session variable holding an identifier for this customer?
+            if (HttpContext.Session.GetString("CustomerId") == null)
+            {
+                // Cart is empty, user is unknown
+                var customerId = "";
+                // Use a GUID to generate a new unique identifier
+                customerId = Guid.NewGuid().ToString();
+                // Now store the new identifier in a session variable
+                HttpContext.Session.SetString("CustomerId", customerId);
+
+            }
+            return HttpContext.Session.GetString("CustomerId");
+        }
+
+        // GET: /Shop/RemoveFromCart/12
         public IActionResult RemoveFromCart(int id)
         {
-            var customerId = GetCustomerId();
-
-            var cartItem = _context.Carts.FirstOrDefault(
-                c => c.Id == id &&
-                c.CustomerId == customerId);
+            // Remove the selected item from the Carts table
+            var cartItem = _context.Carts.Find(id);
 
             if (cartItem != null)
             {
                 _context.Carts.Remove(cartItem);
                 _context.SaveChanges();
-
-                HttpContext.Session.Remove("Order");
             }
-
-            return RedirectToAction(nameof(Cart));
+            // Redirect to the updated Cart page
+            return RedirectToAction("Cart");
         }
 
-        // Identify customer session
-        private string GetCustomerId()
-        {
-            if (HttpContext.Session.GetString("CustomerId") == null)
-            {
-                HttpContext.Session.SetString(
-                    "CustomerId",
-                    Guid.NewGuid().ToString());
-            }
-
-            return HttpContext.Session.GetString("CustomerId")!;
-        }
-
-        // GET: Checkout
+        // GET: /Shop/Checkout
         [Authorize]
-        [HttpGet]
         public IActionResult Checkout()
         {
-            var customerId = GetCustomerId();
-
-            if (!_context.Carts.Any(
-                c => c.CustomerId == customerId))
-            {
-                return RedirectToAction(nameof(Cart));
-            }
-
-            var order = HttpContext.Session
-                .GetObject<Order>("Order");
-
-            if (order != null &&
-                order.CustomerId == User.Identity?.Name)
-            {
-                return View(order);
-            }
-
-            return View();
+            return View(new Order());
         }
 
-        // POST: Checkout
+        // POST: /Shop/Checkout
         [Authorize]
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public IActionResult Checkout(
-            [Bind("FirstName,LastName,Address,City,Province,PostalCode,Phone")]
-            Order order)
+        public IActionResult Checkout([Bind("FirstName,LastName,Address,City,Province,PostalCode,Phone")] Order order)
         {
-            var customerId = GetCustomerId();
-
-            var cartItems = _context.Carts
-                .Where(c => c.CustomerId == customerId)
-                .ToList();
-
-            if (cartItems.Count == 0)
-            {
-                return RedirectToAction(nameof(Cart));
-            }
-
+            // Auto-fill the 3 properties we removed from the form
             order.OrderDate = DateTime.Now;
-            order.CustomerId = User.Identity!.Name!;
-
-            order.OrderTotal = cartItems.Sum(
-                c => c.Quantity * c.Price);
-
-            ModelState.Remove("CustomerId");
-
-            if (!ModelState.IsValid)
-            {
-                return View(order);
-            }
-
-            order.OrderDetails = cartItems.Select(c =>
-                new OrderDetail
-                {
-                    ProductId = c.ProductId,
-                    Quantity = c.Quantity,
-                    Price = c.Price
-                }).ToList();
-
-            order.PaymentAttemptId = Guid.NewGuid().ToString();
-
+            order.CustomerId = User.Identity.Name;
+            order.OrderTotal = (from c in _context.Carts
+                                where c.CustomerId == HttpContext.Session.GetString("CustomerId")
+                                select c.Quantity * c.Price).Sum();
+            // Now store order in a session variable
             HttpContext.Session.SetObject("Order", order);
 
-            return RedirectToAction(nameof(ReviewOrder));
+            // Load the payment page
+            //return View();
+            return RedirectToAction("Payment");
         }
 
-        // Review customer order
+        // GET: /Shop/Payment
         [Authorize]
-        [HttpGet]
-        public IActionResult ReviewOrder()
+        public IActionResult Payment()
         {
-            var order = HttpContext.Session
-                .GetObject<Order>("Order");
+            // Get the order from the Session variable
+            var order = HttpContext.Session.GetObject<Order>("Order");
+            // Fetch and display the Order Total to the customer
+            ViewBag.Total = order.OrderTotal;
+            // Also use the ViewBag to set the PublishableKey, which we can read from the Configuration
+            ViewBag.PublishableKey = _configuration.GetSection("Stripe")["PublishableKey"];
+            // Load the Payment view
+            return View();
+        }
 
-            if (order == null ||
-                order.CustomerId != User.Identity?.Name)
+        // POST: /Shop/ProcessPayment
+        [Authorize]
+        [HttpPost]
+        public ActionResult ProcessPayment()
+        {
+            // https://docs.stripe.com/checkout/quickstart?lang=dotnet for Stripe documentation
+            //var domain = "http://localhost:4242";
+            // Get order from session variable
+            var order = HttpContext.Session.GetObject<Order>("Order");
+            var orderTotal = order.OrderTotal;
+            // Get Stripe Secret Key from the configuration
+            StripeConfiguration.ApiKey = _configuration.GetSection("Stripe")["SecretKey"];
+
+            var options = new SessionCreateOptions
             {
-                return RedirectToAction(nameof(Checkout));
+                AllowedPaymentMethodTypes = new List<string>
+                {
+                    "card"
+                },
+                LineItems = new List<SessionLineItemOptions>
+                {
+                  new SessionLineItemOptions
+                  {
+                    Quantity = 1,
+                    PriceData = new SessionLineItemPriceDataOptions
+                    {
+                        UnitAmount = (long?)(orderTotal * 100), // amount in cents
+                        Currency = "cad",
+                        ProductData = new SessionLineItemPriceDataProductDataOptions
+                        {
+                            Name = "Retro Video Game Store Purchase"
+                        }
+                    }
+                  },
+                },
+                Mode = "payment",
+                SuccessUrl = "https://" + Request.Host + "/Shop/SaveOrder",
+                CancelUrl = "https://" + Request.Host + "/Shop/Cart"
+            };
+            // Now invoke Stripe payment
+            var service = new Stripe.Checkout.SessionService();
+            Stripe.Checkout.Session session = service.Create(options);
+
+            Response.Headers.Add("Location", session.Url);
+            return new StatusCodeResult(303);
+        }
+
+        // GET: /Shop/SaveOrder
+        [Authorize]
+        public IActionResult SaveOrder()
+        {
+            // Grab the current order from the session variable
+            var order = HttpContext.Session.GetObject<Order>("Order");
+
+            // Create a new order in the dB - this generates and copies the new Id to this order object
+            _context.Orders.Add(order);
+            _context.SaveChanges();
+
+            // Copy each item from the user's cart to a new OrderDetail record
+            var cartItems = _context.Carts.Where(c => c.CustomerId == HttpContext.Session.GetString("CustomerId"));
+            foreach (var item in cartItems)
+            {
+                var orderDetail = new OrderDetail
+                {
+                    OrderId = order.OrderId,
+                    ProductId = item.ProductId,
+                    Quantity = item.Quantity,
+                    Price = item.Price
+                };
+
+                _context.OrderDetails.Add(orderDetail);
             }
 
-            return View(order);
+            // Save new line items to the dB
+            _context.SaveChanges();
+
+            // Empty the cart
+            foreach (var item in cartItems)
+            {
+                _context.Carts.Remove(item);
+            }
+            _context.SaveChanges();
+
+            // Clear out the Session ItemCount variable
+            HttpContext.Session.SetInt32("ItemCount", 0);
+
+            // Load the Details page for the new order
+            return RedirectToAction("Details", "Orders", new { @id = order.OrderId });
+
         }
     }
 }
+

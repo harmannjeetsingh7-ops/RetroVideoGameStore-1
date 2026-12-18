@@ -1,68 +1,33 @@
-﻿@model IEnumerable<RetroVideoGameStore.Models.Product>
-
-@{
-    ViewData["Title"] = "Browse Games";
+﻿@{
+    ViewData["Title"] = "Shop Our Store - Products";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<h1>@ViewBag.CategoryName Games</h1>
+<h1>Choose Any Product</h1>
 
-<p>
-    <a asp-action="Index">Back to Categories</a>
-</p>
-
-@if (!Model.Any())
-{
-    <p>No games are available in this category.</p>
-}
-else
-{
-    <div class="row">
-        @foreach (var product in Model)
-        {
-            <div class="col-md-4 mb-3">
-                <div class="card p-3 h-100">
-
-                    <h4>@product.Name</h4>
-
-                    @if (!string.IsNullOrEmpty(product.Photo))
+<section class="row card-group">
+    @foreach (var p in Model)
+    {
+        <div class="col-sm-6 col-lg-4 mb-3">
+            <div class="card mb-4 text-center h-100">
+                <div class="card-body">
+                    <a class="h5" asp-controller="Products" asp-action="Details" asp-route-id="@p.Id">@p.Name</a>
+                    @if (p.Photo != null)
                     {
-                        <img src="~/img/product-uploads/@product.Photo"
-                             alt="@product.Name"
-                             class="img-thumbnail mb-3" />
+                        <img class="d-block img-thumbnail text-center" src="~/img/product-uploads/@p.Photo" alt="Product image for @p.Name" />
                     }
+                    <h6>@String.Format("{0:c}", p.Price)</h6>
 
-                    <p>@product.Description</p>
-
-                    <h5>@product.Price.ToString("C")</h5>
-
-                    <form asp-area=""
-                          asp-controller="Shop"
-                          asp-action="AddToCart"
-                          method="post">
-
-                        <input type="hidden"
-                               name="ProductId"
-                               value="@product.Id" />
-
-                        <label>Quantity</label>
-
-                        <input type="number"
-                               name="Quantity"
-                               class="form-control"
-                               value="1"
-                               min="1"
-                               max="99"
-                               required />
-
-                        <button type="submit"
-                                class="btn btn-primary mt-3">
-                            Add to Cart
-                        </button>
-
+                    <form method="post" action="/Shop/AddToCart">
+                        <div class="form-group mt-4 d-flex flex-column">
+                            <label class="control-label" for="Quantity">Quantity:</label>
+                            <input class="form-control form-control-sm w-25" name="Quantity" id="Quantity" required min="1" max="99999" type="number" value="1" />
+                            <input type="hidden" name="ProductId" value="@p.Id" />
+                            <button class="btn btn-primary mt-1">Add to Cart</button>
+                        </div>
                     </form>
-
                 </div>
             </div>
-        }
-    </div>
-}
+        </div>
+    }
+</section>

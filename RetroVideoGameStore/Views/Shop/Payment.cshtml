@@ -1,0 +1,10 @@
+﻿<script src="https://js.stripe.com/endive/stripe.js"></script>
+<section>
+    <div>
+        <h3>Order Total</h3>
+        <h5>@String.Format("{0:C}", ViewBag.Total)</h5>
+    </div>
+    <form action="/Shop/ProcessPayment" method="POST">
+        <button type="submit" id="checkout-button" class="btn btn-primary">Checkout</button>
+    </form>
+</section>

@@ -1,4 +1,3 @@
-
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using RetroVideoGameStore.Data;
@@ -6,55 +5,38 @@ using RetroVideoGameStore.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Database connection
-var connectionString = builder.Configuration
-    .GetConnectionString("DefaultConnection")
-    ?? throw new InvalidOperationException(
-        "Connection string 'DefaultConnection' not found.");
+// Add services to the container.
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlServer(connectionString));
 
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-// Identity and roles
-builder.Services.AddDefaultIdentity<IdentityUser>(
-    options => options.SignIn.RequireConfirmedAccount = true)
+builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = false)
     .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
-// Google authentication
-var googleClientId = builder.Configuration[
-    "Authentication:Google:ClientId"];
+// Enable sessions
+builder.Services.AddDistributedMemoryCache();
+builder.Services.AddSession();
 
-var googleClientSecret = builder.Configuration[
-    "Authentication:Google:ClientSecret"];
-
-if (!string.IsNullOrWhiteSpace(googleClientId) &&
-    !string.IsNullOrWhiteSpace(googleClientSecret))
-{
-    builder.Services.AddAuthentication()
-        .AddGoogle(options =>
-        {
-            options.ClientId = googleClientId;
-            options.ClientSecret = googleClientSecret;
-        });
-}
-
-// MVC services
 builder.Services.AddControllersWithViews();
 
-// Session services
-builder.Services.AddDistributedMemoryCache();
+// Register IConfiguration instance
+builder.Services.AddSingleton<IConfiguration>(builder.Configuration);
 
-builder.Services.AddSession(options =>
-{
-    options.Cookie.HttpOnly = true;
-});
+// Adding Google OAuth
+builder.Services.AddAuthentication()
+    .AddGoogle(options =>
+    {
+        options.ClientId = builder.Configuration["Authentication:Google:ClientId"]!;
+        options.ClientSecret = builder.Configuration["Authentication:Google:ClientSecret"]!;
+    });
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline
+// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.UseMigrationsEndPoint();
@@ -69,15 +51,14 @@ app.UseHttpsRedirection();
 app.UseStaticFiles();
 app.UseRouting();
 
-// Enable sessions and authentication
+// Session support
 app.UseSession();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
-// Static assets
 app.MapStaticAssets();
 
-// Default route
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
@@ -86,7 +67,7 @@ app.MapControllerRoute(
 app.MapRazorPages()
     .WithStaticAssets();
 
-// Initialize administrator and customer roles
+// Initialize admin and customer roles
 await StoreRoles.InitializeAsync(app.Services, app.Configuration);
 
 app.Run();

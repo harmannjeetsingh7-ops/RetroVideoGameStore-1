@@ -1,35 +1,19 @@
-﻿@model IEnumerable<RetroVideoGameStore.Models.Category>
-
-@{
-    ViewData["Title"] = "Shop";
+﻿@{
+    ViewData["Title"] = "Shop Our Store";
+    Layout = "~/Views/Shared/_Layout.cshtml";
 }
 
-<h1>Shop Games</h1>
+<h1>Choose Any Category</h1>
 
-<p>Browse games by category.</p>
-
-@if (!Model.Any())
-{
-    <p>No categories are available yet.</p>
-}
-else
-{
-    <div class="row">
-        @foreach (var category in Model)
-        {
-            <div class="col-md-4 mb-3">
-                <div class="card p-4 text-center">
-
-                    <h4>@category.Name</h4>
-
-                    <a asp-action="Browse"
-                       asp-route-id="@category.Id"
-                       class="btn btn-primary">
-                        Browse Games
-                    </a>
-
+<section class="row card-group">
+    @foreach (var c in Model)
+    {
+        <div class="col-sm-6 col-lg-4 mb-3">
+            <div class="card mb-4 text-center h-100">
+                <div class="card-body">
+                    <a href="/Shop/Browse/@c.Id">@c.Name</a>
                 </div>
             </div>
-        }
-    </div>
-}
+        </div>
+    }
+</section>
