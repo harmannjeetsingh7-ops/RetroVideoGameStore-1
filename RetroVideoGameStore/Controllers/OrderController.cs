@@ -58,6 +58,7 @@ public class OrdersController : Controller
     }
 
     // GET: ORDERS/Create
+    [Authorize(Roles = "Administrator")]
     public IActionResult Create()
     {
         return View();
@@ -68,6 +69,7 @@ public class OrdersController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Create([Bind("OrderId,OrderDate,OrderTotal,FirstName,LastName,Address,City,Province,PostalCode,Phone,CustomerId,OrderDetails")] Order order)
     {
         if (ModelState.IsValid)
@@ -80,6 +82,7 @@ public class OrdersController : Controller
     }
 
     // GET: ORDERS/Edit/5
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Edit(int? orderid)
     {
         if (orderid == null)
@@ -100,6 +103,7 @@ public class OrdersController : Controller
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Edit(int? orderid, [Bind("OrderId,OrderDate,OrderTotal,FirstName,LastName,Address,City,Province,PostalCode,Phone,CustomerId,OrderDetails")] Order order)
     {
         if (orderid != order.OrderId)
@@ -130,7 +134,8 @@ public class OrdersController : Controller
         return View(order);
     }
 
-    // GET: ORDERS/Delete/5
+    // GET: ORDERS/Delete/5   
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> Delete(int? orderid)
     {
         if (orderid == null)
@@ -151,6 +156,7 @@ public class OrdersController : Controller
     // POST: ORDERS/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
+    [Authorize(Roles = "Administrator")]
     public async Task<IActionResult> DeleteConfirmed(int? orderid)
     {
         var order = await _context.Orders.FindAsync(orderid);
