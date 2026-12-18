@@ -21,11 +21,6 @@ namespace RetroVideoGameStore.Controllers
         // Configuration dependency needed to read Stripe Keys from appsettings.json or the secret key store
         private IConfiguration _configuration;
 
-        // Connect to dB whenever this controller is used
-
-        // This controller uses Dependency Injection - it requires a db connection when it is created
-
-        // Connect to dB whenever this controller is used
         public ShopController(ApplicationDbContext context, IConfiguration configuration)
         {
             _context = context;
@@ -92,7 +87,7 @@ namespace RetroVideoGameStore.Controllers
             // Get CustomerId from the session variable
             var customerId = HttpContext.Session.GetString("CustomerId");
             // Get items in the customer's cart
-            //var cartItems = _context.Carts.Where(c => c.CustomerId == customerId).ToList();
+
             var cartItems = _context.Carts.Include(c => c.Product).Where(c => c.CustomerId == customerId).ToList();
             // Count the number of items in the cart and write a session variable to display in the navbar
             var itemCount = (from c in _context.Carts
@@ -108,7 +103,6 @@ namespace RetroVideoGameStore.Controllers
             // Is there already a session variable holding an identifier for this customer?
             if (HttpContext.Session.GetString("CustomerId") == null)
             {
-                // Cart is empty, user is unknown
                 var customerId = "";
                 // Use a GUID to generate a new unique identifier
                 customerId = Guid.NewGuid().ToString();
@@ -181,7 +175,7 @@ namespace RetroVideoGameStore.Controllers
         public ActionResult ProcessPayment()
         {
             // https://docs.stripe.com/checkout/quickstart?lang=dotnet for Stripe documentation
-            //var domain = "http://localhost:4242";
+
             // Get order from session variable
             var order = HttpContext.Session.GetObject<Order>("Order");
             var orderTotal = order.OrderTotal;

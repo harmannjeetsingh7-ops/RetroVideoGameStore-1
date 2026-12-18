@@ -15,13 +15,12 @@ public class CategoriesController : Controller
         _context = context;
     }
 
-    // GET: CATEGORYS
     public async Task<IActionResult> Index()    
     {
         return View(await _context.Categories.ToListAsync());
     }
 
-    // GET: CATEGORYS/Details/5
+    // GET: Categories/Details/5
     public async Task<IActionResult> Details(int? id)
     {
         if (id == null)
@@ -39,13 +38,13 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    // GET: CATEGORYS/Create
+    // GET: categories/Create
     public IActionResult Create()
     {
         return View();
     }
 
-    // POST: CATEGORYS/Create
+    // POST:categories/Create
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
@@ -61,7 +60,7 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    // GET: CATEGORYS/Edit/5
+    // GET: Categories/Edit/5
     public async Task<IActionResult> Edit(int? id)
     {
         if (id == null)
@@ -77,7 +76,7 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    // POST: CATEGORYS/Edit/5
+    // POST: Categories/Edit/5
     // To protect from overposting attacks, enable the specific properties you want to bind to.
     // For more details, see http://go.microsoft.com/fwlink/?LinkId=317598.
     [HttpPost]
@@ -112,7 +111,7 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    // GET: CATEGORYS/Delete/5
+    // GET: Categories/Delete/5
     public async Task<IActionResult> Delete(int? id)
     {
         if (id == null)
@@ -130,7 +129,7 @@ public class CategoriesController : Controller
         return View(category);
     }
 
-    // POST: CATEGORYS/Delete/5
+    // POST: categories/Delete/5
     [HttpPost, ActionName("Delete")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> DeleteConfirmed(int? id)
