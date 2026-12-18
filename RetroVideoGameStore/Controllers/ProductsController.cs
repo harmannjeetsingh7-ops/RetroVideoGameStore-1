@@ -18,7 +18,7 @@ public class ProductsController : Controller
     // GET: Products
     public async Task<IActionResult> Index()
     {
-        return View(await _context.Products.OrderBy(p => p.Name).ToListAsync());
+        return View(await _context.Products.Include(p => p.Category).OrderBy(p => p.Name).ToListAsync());
     }
 
     // GET: Products/Details/5
